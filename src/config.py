@@ -1,0 +1,1 @@
+# utk atur seed, device, folder dllnya 
