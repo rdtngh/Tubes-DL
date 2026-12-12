@@ -1,1 +1,3 @@
-# Tahap 1: pipeline data (+ fitur waktu, eksperimen A)
+torch>=2.0
+numpy
+pandas

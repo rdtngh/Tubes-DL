@@ -1,2 +1,107 @@
-"""PatchTST (P dan S dari config, eksperimen C) ini bisa opsional kok, gak
-harus kita buat bagian ini takut gak kekejar""" 
+# Tubes-DL: Reimplementasi PatchTST pada ETTh1
+
+Tugas Besar **Pembelajaran Mendalam (IF25-40401)**, Teknik Informatika, Institut Teknologi Sumatera (ITERA), 2026.
+
+Repositori ini mereproduksi paper **"A Time Series is Worth 64 Words: Long-term Forecasting with Transformers"** (Nie et al., ICLR 2023, [arXiv:2211.14730](https://arxiv.org/abs/2211.14730)) pada dataset **ETTh1**, lalu menjalankan eksperimen tambahan. Kode resmi penulis dipakai sebagai rujukan: [yuqinie98/PatchTST](https://github.com/yuqinie98/PatchTST).
+
+## Anggota
+
+| No | Nama | NIM |
+|----|------|-----|
+| 1 | Raditya Alrasyid Nugroho | 123140125 |
+| 2 | Bening Apni Prameswari | 123140089 |
+| 3 | Abel Fortino | 123140111 |
+| 4 | Gilang Surya Agung | 123140187 |
+| 5 | Prima Agusta Sembiring | 123140119 |
+
+## Ringkasan paper
+
+PatchTST memakai dua ide utama:
+
+1. **Patching**: deret waktu dipotong menjadi patch (panjang `P`, stride `S`) dan tiap patch menjadi satu token Transformer. Jumlah token turun dari `L` menjadi sekitar `L/S`.
+2. **Channel-independence**: tiap kanal diproses sebagai deret univariat terpisah, tetapi semua kanal berbagi bobot Transformer yang sama.
+
+Alur model: Instance Norm (RevIN) -> Patching -> Linear projection + positional encoding -> Transformer encoder -> Flatten + Linear head -> prediksi. Loss yang dipakai adalah MSE.
+
+## Dataset dan protokol
+
+- **ETTh1**: 17.420 timestep per jam, 7 fitur (`HUFL, HULL, MUFL, MULL, LUFL, LULL, OT`).
+- Split berdasarkan waktu, sama dengan kode resmi: 12 bulan train (8.640 baris), 4 bulan validasi (2.880), 4 bulan test (2.880).
+- Normalisasi z-score dengan mean dan std dari **data train saja**.
+- Metrik MSE dan MAE dihitung pada data yang sudah dinormalisasi, sama seperti paper.
+- Setelan dasar: look-back `L = 336`, prediction length `T` ∈ {96, 192, 336, 720}.
+- Dataset diunduh otomatis dari [ETDataset](https://github.com/zhouhaoyi/ETDataset) ke folder `data/` saat pertama kali dijalankan.
+
+### Target reproduksi (Tabel 3 paper, ETTh1, PatchTST/42)
+
+| T | MSE | MAE |
+|---|-----|-----|
+| 96 | 0,375 | 0,399 |
+| 192 | 0,414 | 0,421 |
+| 336 | 0,431 | 0,436 |
+| 720 | 0,449 | 0,466 |
+
+## Struktur repositori
+
+```
+Tubes-DL/
+├── README.md
+├── requirements.txt
+├── src/
+│   ├── __init__.py
+│   ├── config.py      # seed, device, folder, hyperparameter
+│   ├── utils.py       # fungsi bantu
+│   ├── data.py        # pipeline data ETTh1 (+ fitur waktu, eksperimen A)
+│   ├── model.py       # arsitektur PatchTST
+│   ├── train.py       # training (+ Huber loss, eksperimen B)
+│   └── evaluate.py    # evaluasi test dan perbandingan dengan paper
+├── notebooks/         # notebook utama (akan ditambahkan)
+└── results/           # tabel hasil (akan ditambahkan)
+```
+
+## Cara menjalankan
+
+Instalasi dependensi:
+
+```bash
+pip install -r requirements.txt
+```
+
+Uji pipeline data (mengunduh ETTh1 bila belum ada, lalu mencetak ukuran split dan bentuk batch):
+
+```bash
+python -m src.data
+```
+
+Keluaran yang benar untuk `seq_len=336`, `pred_len=96`: `train=8209 val=2785 test=2785`.
+
+Contoh pemakaian di kode lain:
+
+```python
+from src.data import get_dataloaders
+
+train_loader, val_loader, test_loader, scaler = get_dataloaders(
+    seq_len=336, pred_len=96, batch_size=128, use_time_features=False
+)
+```
+
+Perintah untuk training dan evaluasi akan ditambahkan setelah `train.py` dan `evaluate.py` selesai.
+
+## Eksperimen
+
+| Kode | Eksperimen | Status |
+|------|------------|--------|
+| Baseline | PatchTST sesuai paper, loss MSE | dalam pengerjaan |
+| A | Penambahan fitur waktu (sin/cos jam dan hari dalam minggu) | pipeline siap, menunggu training |
+| B | Huber loss sebagai pengganti MSE | dalam pengerjaan |
+| C | Variasi patch length `P` dan stride `S` | opsional |
+
+## Peta paper ke kode
+
+Peta lengkap antara bagian paper dan kode akan ditulis di `PAPER_TO_CODE.md`.
+
+## Lisensi dan sitasi
+
+Kode resmi PatchTST berlisensi Apache-2.0. Jika memakai repositori ini, sitasi paper aslinya:
+
+> Y. Nie, N. H. Nguyen, P. Sinthong, J. Kalagnanam. *A Time Series is Worth 64 Words: Long-term Forecasting with Transformers.* ICLR 2023.
