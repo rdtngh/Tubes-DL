@@ -241,6 +241,18 @@ def get_dataloaders(
     g = torch.Generator()
     g.manual_seed(seed)  # urutan shuffle train bisa diulang persis
 
+    # Generator terpisah untuk val, biar urutan shuffle train tidak ikut
+    # bergeser saat val loader diiterasi.
+    g_val = torch.Generator()
+    g_val.manual_seed(seed)
+
+    # Pengaturan loader disamakan dengan kode resmi (data_provider/data_factory.py):
+    #   train & val : shuffle=True,  drop_last=True
+    #   test        : shuffle=False, drop_last=True
+    #  batch_sizenya 128, test dievaluasi pake 21 x 128 = 2688 sampel, sama
+    # kayak angka di paper. Panjang dataset test tetap 2785.
+
+    # utk train
     train_loader = DataLoader(
         datasets["train"],
         batch_size=batch_size,
@@ -249,11 +261,22 @@ def get_dataloaders(
         num_workers=num_workers,
         generator=g,
     )
+    # utk val
     val_loader = DataLoader(
-        datasets["val"], batch_size=batch_size, shuffle=False, num_workers=num_workers
+        datasets["val"],
+        batch_size=batch_size,
+        shuffle=True,
+        drop_last=True,
+        num_workers=num_workers,
+        generator=g_val,
     )
+    # utk test
     test_loader = DataLoader(
-        datasets["test"], batch_size=batch_size, shuffle=False, num_workers=num_workers
+        datasets["test"],
+        batch_size=batch_size,
+        shuffle=False,
+        drop_last=True,
+        num_workers=num_workers,
     )
     return train_loader, val_loader, test_loader, scaler
 
