@@ -12,8 +12,10 @@ baseline MSE dan eksperimen Huber dipilih dengan ukuran yang sama dan test tidak
 
 Contoh:
     python -m src.train                                   # baseline
-    python -m src.train --loss huber --run_tag huber      # eksperimen B
-    python -m src.train --time_features --run_tag timefeat  # eksperimen A
+    python -m src.train --exp A                           # eksperimen A (fitur waktu)
+    python -m src.train --exp B                           # eksperimen B (Huber loss)
+    python -m src.train --loss huber --run_tag huber      # eksperimen B (manual)
+    python -m src.train --time_features --run_tag timefeat  # eksperimen A (manual)
     python -m src.train --patch_len 24 --stride 12 --run_tag p24s12
 """
 from __future__ import annotations
@@ -27,7 +29,7 @@ import pandas as pd
 import torch
 import torch.nn as nn
 
-from src.config import get_config, model_config
+from src.config import get_config, get_experiment_config, model_config
 from src.data import get_dataloaders
 from src.model import PatchTST
 from src.utils import (adjust_learning_rate, count_params, ensure_dir, get_device,
@@ -118,8 +120,9 @@ def train(cfg: dict) -> dict:
     test = evaluate(model, test_loader, loss_fn, device, n_t, return_arrays=True)
     np.savez(out_dir / f"preds_{name}.npz", pred=test["pred"], true=test["true"])
 
-    summary = {k: cfg[k] for k in ("seq_len", "pred_len", "loss", "lr", "batch_size", "seed",
-                                    "use_time_features", "patch_len", "stride", "run_tag")}
+    summary = {k: cfg[k] for k in ("seq_len", "pred_len", "enc_in", "loss", "huber_delta",
+                                    "lr", "batch_size", "seed", "use_time_features",
+                                    "patch_len", "stride", "run_tag")}
     summary.update({"dataset": "ETTh1", "model": "PatchTST", "best_epoch": best_epoch,
                     "best_val_mse": best_val, "test_mse": test["mse"], "test_mae": test["mae"],
                     "n_test_samples": int(test["pred"].shape[0]),
@@ -133,6 +136,7 @@ def train(cfg: dict) -> dict:
 
 def parse_args() -> dict:
     p = argparse.ArgumentParser()
+    p.add_argument("--exp", choices=["A", "B", "a", "b"], help="Jalankan preset eksperimen A atau B")
     p.add_argument("--loss", choices=["mse", "huber"])
     p.add_argument("--huber_delta", type=float)
     p.add_argument("--time_features", action="store_true")
@@ -147,11 +151,12 @@ def parse_args() -> dict:
     p.add_argument("--csv_path", type=str)
     p.add_argument("--result_dir", type=str)
     a = vars(p.parse_args())
+    exp = a.pop("exp")
     over = {k: v for k, v in a.items() if v is not None and k != "time_features"}
     if a["time_features"]:
         over["use_time_features"] = True
-    return over
+    return get_experiment_config(exp, **over) if exp else get_config(**over)
 
 
 if __name__ == "__main__":
-    train(get_config(**parse_args()))
+    train(parse_args())

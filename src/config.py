@@ -75,6 +75,56 @@ def get_config(**overrides) -> dict:
     return cfg
 
 
+EXPERIMENTS = {
+    "A": {
+        "name": "Eksperimen A: Fitur Waktu Siklik",
+        "hypothesis": (
+            "Penambahan 4 kanal fitur waktu siklik (sin/cos jam dalam hari dan "
+            "hari dalam minggu) membantu model menangkap pola periodik harian dan "
+            "mingguan pada ETTh1 sehingga menurunkan error prediksi dibanding baseline."
+        ),
+        "overrides": {
+            "use_time_features": True,
+            "run_tag": "timefeat",
+        },
+    },
+    "B": {
+        "name": "Eksperimen B: Huber Loss",
+        "hypothesis": (
+            "Penggantian MSE dengan Huber loss (delta=1.0) mengurangi sensitivitas "
+            "gradien terhadap lonjakan/outlier pada ETTh1 sehingga menghasilkan "
+            "generalisasi yang lebih stabil (terutama pada metrik MAE)."
+        ),
+        "overrides": {
+            "loss": "huber",
+            "huber_delta": 1.0,
+            "run_tag": "huber",
+        },
+    },
+}
+
+
+def get_experiment_config(exp_code: str, **extra_overrides) -> dict:
+    """Ambil config eksperimen ('A' atau 'B') dan pastikan hanya variabel
+    yang direncanakan yang berubah dari BASE_CONFIG (selain extra_overrides)."""
+    code = exp_code.upper()
+    if code not in EXPERIMENTS:
+        raise KeyError(f"Kode eksperimen tidak dikenal: {exp_code}. Pilih 'A' atau 'B'.")
+    overrides = dict(EXPERIMENTS[code]["overrides"])
+    overrides.update(extra_overrides)
+    cfg = get_config(**overrides)
+
+    # Validasi isolasi variabel: pastikan tidak ada parameter lain yang bergeser
+    # dari BASE_CONFIG di luar yang memang di-override oleh eksperimen ini.
+    allowed_diff = set(overrides) | {"enc_in"}
+    for key, base_val in BASE_CONFIG.items():
+        if key not in allowed_diff and cfg[key] != base_val:
+            raise AssertionError(
+                f"Parameter '{key}' berubah tanpa direncanakan: {base_val} -> {cfg[key]}"
+            )
+    return cfg
+
+
 def model_config(cfg: dict) -> dict:
     """Config untuk PatchTST(cfg). use_time_features selalu False di sisi model,
     karena fitur waktu sudah menjadi kanal input biasa (enc_in = 11)."""

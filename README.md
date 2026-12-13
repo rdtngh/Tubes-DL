@@ -89,12 +89,12 @@ Perintah untuk training dan evaluasi akan ditambahkan setelah `train.py` dan `ev
 
 ## Eksperimen
 
-| Kode | Eksperimen | Status |
-|------|------------|--------|
-| Baseline | PatchTST sesuai paper, loss MSE | dalam pengerjaan |
-| A | Penambahan fitur waktu (sin/cos jam dan hari dalam minggu) | pipeline siap, menunggu training |
-| B | Huber loss sebagai pengganti MSE | dalam pengerjaan |
-| C | Variasi patch length `P` dan stride `S` | opsional |
+| Kode | Eksperimen | Perubahan dari Baseline | Hipotesis | Status |
+|------|------------|-------------------------|-----------|--------|
+| Baseline | PatchTST sesuai paper, loss MSE | - | Mereproduksi hasil Tabel 3 paper (`MSE 0,375`, `MAE 0,399`) pada `ETTh1` (`T=96`). | selesai (`MSE 0,3741`, `MAE 0,3987`) |
+| A | Penambahan fitur waktu (`--exp A`) | `use_time_features=True` (`enc_in: 7 -> 11`) | Penambahan 4 kanal siklik (`sin`/`cos` jam dan hari dalam minggu) membantu model menangkap pola periodik harian/mingguan sehingga menurunkan error prediksi. | siap dijalankan |
+| B | Huber loss pengganti MSE (`--exp B`) | `loss="huber"`, `huber_delta=1.0` | Huber loss mengurangi sensitivitas gradien terhadap lonjakan/outlier dibanding MSE sehingga generalisasi lebih stabil (terutama pada MAE). | siap dijalankan |
+| C | Variasi patch length `P` dan stride `S` | `patch_len`, `stride` | Menguji sensitivitas panjang konteks lokal terhadap akurasi dan efisiensi. | opsional |
 
 ## Peta paper ke kode
 
