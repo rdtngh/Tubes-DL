@@ -21,4 +21,13 @@ Split test menyediakan 2.785 window. Dengan batch size 128, urutan kronologis (`
 - **Eksperimen A** menghasilkan MSE dan MAE sedikit lebih tinggi daripada baseline, sehingga hipotesis perbaikan tidak didukung pada run ini. Empat fitur siklik diproses sebagai kanal independen. Saat inferensi, model memproses setiap kanal dengan bobot yang sama tanpa mencampur representasinya. Keluaran empat kanal waktu dibuang sebelum penghitungan galat. Selama training, kanal tambahan ikut memengaruhi statistik BatchNorm yang dipakai bersama.
 - **Eksperimen B** menghasilkan kedua galat terendah. Dibanding baseline, Huber loss dengan `delta=1.0` menurunkan MSE test sekitar **0,96%** dan MAE test sekitar **0,87%**. Hasil ini konsisten dengan hipotesis bahwa penalti yang tumbuh linier untuk residu besar dapat membantu, tetapi pengaruh outlier belum diukur secara terpisah.
 
+## Galat per kanal
+
+Arsip prediksi A dan B memuat target yang identik untuk 2.688 window test pada horizon 96. MSE dan MAE setiap kanal dihitung atas seluruh window dan langkah prediksi. Ringkasan baseline hanya menyediakan skor agregat. [Tabel galat per kanal](metrics_per_channel.csv).
+
+- **Eksperimen B menurunkan MSE dan MAE pada enam dari tujuh kanal** dibanding A. Penurunan MSE terbesar terjadi pada HUFL (0,01360) dan MUFL (0,01247).
+- **Kanal suhu oli (OT) sedikit lebih akurat pada eksperimen A.** MSE OT naik dari 0,05378 pada A menjadi 0,05405 pada B. MAE naik dari 0,17554 menjadi 0,17645.
+
+Untuk menghitung ulang tabel dari kedua arsip prediksi lokal, jalankan `python -m src.evaluate --per-channel`. [Grafik dan perhitungan di notebook](../notebooks/main.ipynb).
+
 Hasil mencakup satu seed, satu split, dan satu horizon. Besar peningkatan setelah mengganti seed atau horizon masih belum diketahui.

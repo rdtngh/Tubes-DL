@@ -5,11 +5,12 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import torch
 
 from src.config import BASE_CONFIG, get_config, model_config
-from src.data import DEFAULT_CSV, get_dataloaders
+from src.data import DEFAULT_CSV, EXPECTED_COLUMNS, get_dataloaders
 from src.model import PatchTST
 from src.train import evaluate, make_loss
 from src.utils import get_device
@@ -108,16 +109,62 @@ def compare_runs(
     return results
 
 
+def compare_channels(
+    result_dir: Path | str = BASE_CONFIG["result_dir"],
+    pred_len: int = BASE_CONFIG["pred_len"],
+) -> pd.DataFrame:
+    """Bandingkan MSE dan MAE per kanal dari arsip prediksi eksperimen A dan B."""
+    result_dir = Path(result_dir)
+    channels = EXPECTED_COLUMNS[1:]
+    results = pd.DataFrame({"channel": channels, "pred_len": pred_len})
+    reference = None
+
+    for run in ("timefeat", "huber"):
+        path = result_dir / f"preds_ETTh1_T{pred_len}_{run}.npz"
+        with np.load(path) as archive:
+            pred, true = archive["pred"], archive["true"]
+
+        if (
+            true.ndim != 3
+            or true.shape[0] == 0
+            or true.shape[1:] != (pred_len, len(channels))
+            or pred.shape != true.shape
+        ):
+            raise ValueError(f"Bentuk prediksi atau target tidak sesuai pada {path.name}.")
+        if reference is None:
+            reference = true
+            results["n_test_samples"] = true.shape[0]
+        elif not np.array_equal(true, reference):
+            raise ValueError("Target test eksperimen A dan B harus identik.")
+
+        error = pred - true
+        if not np.isfinite(error).all():
+            raise ValueError(f"Galat tidak hingga pada {path.name}.")
+        results[f"mse_{run}"] = np.square(error, dtype=np.float64).mean(axis=(0, 1))
+        results[f"mae_{run}"] = np.abs(error).mean(axis=(0, 1), dtype=np.float64)
+
+    for metric in ("mse", "mae"):
+        results[f"delta_{metric}_huber_vs_timefeat"] = (
+            results[f"{metric}_huber"] - results[f"{metric}_timefeat"]
+        )
+    return results
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--result-dir", type=Path, default=BASE_CONFIG["result_dir"])
     parser.add_argument("--csv-path", type=Path, default=DEFAULT_CSV)
     parser.add_argument("--device", default="auto", help="auto, cpu, atau cuda")
     parser.add_argument("--source", choices=("auto", "checkpoint", "summary"), default="auto")
+    parser.add_argument("--per-channel", action="store_true", help="Bandingkan arsip A dan B per kanal")
     args = parser.parse_args()
 
-    results = compare_runs(args.result_dir, args.csv_path, args.device, args.source)
-    output = args.result_dir / "comparison_ETTh1.csv"
+    if args.per_channel:
+        results = compare_channels(args.result_dir)
+        output = args.result_dir / "metrics_per_channel.csv"
+    else:
+        results = compare_runs(args.result_dir, args.csv_path, args.device, args.source)
+        output = args.result_dir / "comparison_ETTh1.csv"
     results.to_csv(output, index=False, float_format="%.8f")
     print(results.to_string(index=False, float_format=lambda value: f"{value:.6f}"))
     print(f"Tabel disimpan di {output}")
