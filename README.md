@@ -55,8 +55,9 @@ Tubes-DL/
 │   ├── model.py       # arsitektur PatchTST
 │   ├── train.py       # training (+ Huber loss, eksperimen B)
 │   └── evaluate.py    # evaluasi test dan perbandingan dengan paper
-├── notebooks/         # notebook utama (akan ditambahkan)
-└── results/           # tabel hasil (akan ditambahkan)
+├── notebooks/
+│   └── main.ipynb     # data, model, training, dan evaluasi
+└── Results/           # log training, tabel perbandingan, dan analisis
 ```
 
 ## Cara menjalankan
@@ -85,7 +86,15 @@ train_loader, val_loader, test_loader, scaler = get_dataloaders(
 )
 ```
 
-Perintah untuk training dan evaluasi akan ditambahkan setelah `train.py` dan `evaluate.py` selesai.
+Untuk membuat tabel dari ringkasan training yang tersedia di Git, jalankan dari root repo.
+
+```bash
+python -m src.evaluate --source summary
+```
+
+`python -m src.evaluate` memakai checkpoint lokal jika tersedia dan memakai ringkasan training untuk run lainnya. Tabel ditulis ke [Results/comparison_ETTh1.csv](Results/comparison_ETTh1.csv). [Analisis hasil test](Results/analisis_ETTh1.md).
+
+Untuk menjalankan [notebook utama](notebooks/main.ipynb), pasang dependensi notebook dengan `pip install jupyter matplotlib`. Notebook menampilkan bentuk data dan keluaran model, hasil test, serta kurva validasi. Ubah `RUN_TRAINING` menjadi `True` untuk melatih ulang ketiga run dan mengevaluasinya di `Results/reproduksi/`.
 
 ## Eksperimen
 
