@@ -1,0 +1,22 @@
+{
+  "seq_len": 336,
+  "pred_len": 96,
+  "loss": "mse",
+  "lr": 0.0001,
+  "batch_size": 128,
+  "seed": 2021,
+  "use_time_features": false,
+  "patch_len": 16,
+  "stride": 8,
+  "run_tag": "baseline",
+  "dataset": "ETTh1",
+  "model": "PatchTST",
+  "best_epoch": 33,
+  "best_val_mse": 0.6739630699157715,
+  "test_mse": 0.3741177022457123,
+  "test_mae": 0.3986557126045227,
+  "n_test_samples": 2688,
+  "paper_mse": 0.375,
+  "paper_mae": 0.399,
+  "train_time_s": 1928.3
+}
