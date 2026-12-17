@@ -14,6 +14,10 @@ Repositori ini mereproduksi paper **"A Time Series is Worth 64 Words: Long-term 
 | 4 | Gilang Surya Agung | 123140187 |
 | 5 | Prima Agusta Sembiring | 123140119 |
 
+## Video presentasi
+
+Penjelasan tugas besar: [youtu.be/rn87fUJdM7I](https://youtu.be/rn87fUJdM7I)
+
 ## Ringkasan paper
 
 PatchTST memakai dua ide utama:
