@@ -107,7 +107,7 @@ Untuk menjalankan [notebook utama](notebooks/main.ipynb), pasang dependensi note
 
 ## Peta paper ke kode
 
-Peta lengkap antara bagian paper dan kode akan ditulis di `PAPER_TO_CODE.md`.
+Peta antara bagian paper dan kode ada di [PAPER_TO_CODE.md](PAPER_TO_CODE.md).
 
 ## Lisensi dan sitasi
 
